@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sender-Empfänger-Modell</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+    background: #FAFAF8;
+    color: #1E1E2E;
+    padding: 2rem 1.5rem;
+    max-width: 900px;
+    margin: 0 auto;
+  }
+
+  h1 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin-bottom: 0.3rem;
+  }
+
+  .subtitle {
+    font-size: 0.92rem;
+    color: #666;
+    margin-bottom: 0.4rem;
+  }
+
+  .hint {
+    font-size: 0.82rem;
+    color: #999;
+    margin-bottom: 1.6rem;
+    padding: 8px 12px;
+    background: #F0EFF8;
+    border-radius: 8px;
+    border-left: 3px solid #534AB7;
+    display: inline-block;
+  }
+
+  /* ── Schaubild ─────────────────────────── */
+  .diagram {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 0;
+  }
+
+  .row-main {
+    display: flex;
+    align-items: stretch;
+    gap: 0;
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+
+  .row-bottom {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  /* ── Knoten ────────────────────────────── */
+  .node {
+    border-radius: 10px;
+    padding: 10px 14px;
+    text-align: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    min-width: 95px;
+    border: 2px solid transparent;
+    transition: transform 0.15s, border-color 0.2s;
+    user-select: none;
+  }
+
+  .node:hover { transform: translateY(-2px); }
+
+  .node.active { border-color: rgba(0,0,0,0.25); }
+
+  .n-title { font-size: 13px; font-weight: 600; }
+  .n-sub   { font-size: 11px; margin-top: 3px; opacity: 0.78; }
+
+  .arrow {
+    display: flex;
+    align-items: center;
+    padding: 0 5px;
+    color: #BBBBCC;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+
+  /* Farben */
+  .n-sender { background: #E8533A; color: #fff; }
+  .n-code   { background: #EEEDFE; color: #26215C; border: 1px solid #AFA9EC !important; }
+  .n-kanal  { background: #EF9F27; color: #fff; flex: 1; min-width: 130px; }
+  .n-deco   { background: #EEEDFE; color: #26215C; border: 1px solid #AFA9EC !important; }
+  .n-empf   { background: #2A9D8F; color: #fff; }
+  .n-stoer  { background: #FCEBEB; color: #A32D2D; border: 1px solid #E24B4A !important; flex: 1; min-width: 160px; }
+  .n-rueck  { background: #E1F5EE; color: #0F6E56; border: 1px solid #2A9D8F !important; flex: 2; min-width: 200px; }
+
+  /* ── Ausklapp-Panel ────────────────────── */
+  .panel {
+    overflow: hidden;
+    max-height: 0;
+    opacity: 0;
+    transition: max-height 0.45s cubic-bezier(.4,0,.2,1), opacity 0.3s ease, margin-top 0.3s;
+    margin-top: 0;
+  }
+
+  .panel.open {
+    max-height: 280px;
+    opacity: 1;
+    margin-top: 10px;
+  }
+
+  .panel-inner {
+    border-radius: 10px;
+    padding: 14px 16px;
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    border: 1px solid #E0DED5;
+    background: #fff;
+  }
+
+  .panel-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    margin-top: 5px;
+  }
+
+  .panel-content { flex: 1; }
+
+  .panel-title {
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+
+  .panel-desc {
+    font-size: 13px;
+    color: #444;
+    line-height: 1.65;
+    margin-bottom: 9px;
+  }
+
+  .panel-example {
+    font-size: 12px;
+    font-style: italic;
+    padding: 8px 10px;
+    border-radius: 7px;
+    border-left: 3px solid;
+    background: #FAFAF8;
+    color: #555;
+    line-height: 1.6;
+  }
+
+  .panel-close-row {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 10px;
+  }
+
+  .panel-close {
+    font-size: 12px;
+    color: #999;
+    cursor: pointer;
+    padding: 3px 10px;
+    border-radius: 6px;
+    border: 1px solid #E0DED5;
+    background: #fff;
+    transition: background 0.15s;
+  }
+
+  .panel-close:hover { background: #F0EFF8; }
+
+  /* ── Trennlinie zwischen Schaubild und Panels ── */
+  .divider {
+    height: 1px;
+    background: #E8E8E0;
+    margin: 16px 0 0;
+    display: none;
+  }
+  .divider.visible { display: block; }
+</style>
+</head>
+<body>
+
+<h1>Das Sender-Empfänger-Modell</h1>
+<p class="subtitle">Kommunikation ist mehr als Reden. Erst wenn die Botschaft richtig ankommt, hat sie funktioniert.</p>
+<p class="hint">Klick auf einen Begriff im Modell, um die Erklärung aufzuklappen.</p>
+
+<div class="diagram">
+  <div class="row-main" id="row-main"></div>
+  <div class="row-bottom" id="row-bottom"></div>
+</div>
+
+<div class="divider" id="divider"></div>
+<div id="panels"></div>
+
+<script>
+  var nodes = [
+    {
+      id: "sender",
+      cls: "n-sender",
+      title: "Sender",
+      sub: "Hat eine Idee",
+      dot: "#E8533A",
+      desc: "Die Person, die etwas mitteilen möchte. Sie hat eine Idee, eine Information oder eine Absicht im Kopf.",
+      example: "Teneriffa: Der KLM-Kopilot ist der Sender beim entscheidenden Funkspruch.",
+      row: "main"
+    },
+    {
+      id: "code",
+      cls: "n-code",
+      title: "Kodierung",
+      sub: "Worte wählen",
+      dot: "#534AB7",
+      desc: "Der Sender wählt Worte, Gesten oder Bilder, um seine Botschaft auszudrücken. Hier kann der erste Fehler passieren: eine schlechte Wortwahl.",
+      example: "Teneriffa: \"We are now at take-off\" war missverständlich kodiert.",
+      row: "main"
+    },
+    {
+      id: "kanal",
+      cls: "n-kanal",
+      title: "Kanal / Botschaft",
+      sub: "z. B. Sprache, Funk, Text",
+      dot: "#BA7517",
+      desc: "Das Mittel, über das die Botschaft übertragen wird: gesprochene Sprache, Text, Telefon, Funk oder Körpersprache.",
+      example: "Teneriffa: Der Kanal ist der Flugfunk. Zwei Signale überlagerten sich genau gleichzeitig.",
+      row: "main"
+    },
+    {
+      id: "deco",
+      cls: "n-deco",
+      title: "Dekodierung",
+      sub: "Worte verstehen",
+      dot: "#534AB7",
+      desc: "Der Empfänger interpretiert die Botschaft. Er versteht sie so wie er sie versteht, nicht unbedingt so wie sie gemeint war.",
+      example: "Teneriffa: Der Tower versteht \"at take-off\" als Positionsangabe, nicht als Startankündigung.",
+      row: "main"
+    },
+    {
+      id: "empf",
+      cls: "n-empf",
+      title: "Empfänger",
+      sub: "Versteht (oder nicht)",
+      dot: "#2A9D8F",
+      desc: "Die Person, die die Botschaft aufnimmt. Ob sie richtig verstanden hat, zeigt sich erst in der Rückmeldung.",
+      example: "Teneriffa: Der Tower ist der Empfänger. Er versteht die Botschaft falsch und fragt nicht nach.",
+      row: "main"
+    },
+    {
+      id: "stoer",
+      cls: "n-stoer",
+      title: "Störquelle",
+      sub: "Lärm, Missverständnis, Ablenkung",
+      dot: "#A32D2D",
+      desc: "Alles, was die Übertragung der Botschaft behindert oder verfälscht. Störquellen können technisch, sprachlich oder situativ sein.",
+      example: "Teneriffa: Nebel, überlagerte Funksignale und Zeitdruck waren drei Störquellen gleichzeitig.",
+      row: "bottom"
+    },
+    {
+      id: "rueck",
+      cls: "n-rueck",
+      title: "Rückmeldung (Feedback)",
+      sub: "Empfänger antwortet; Sender prüft",
+      dot: "#0F6E56",
+      desc: "Der Empfänger antwortet; der Sender kann prüfen ob die Botschaft richtig angekommen ist. Ohne Rückmeldung kein sicheres Verständnis.",
+      example: "Teneriffa: Eine klare Rückmeldung vom Tower hätte den Unfall verhindert. Sie blieb aus.",
+      row: "bottom"
+    }
+  ];
+
+  var active = null;
+
+  function toggle(id) {
+    var panel   = document.getElementById("p-" + id);
+    var node    = document.getElementById("n-" + id);
+    var divider = document.getElementById("divider");
+    var isOpen  = panel.classList.contains("open");
+
+    if (active && active !== id) {
+      document.getElementById("p-" + active).classList.remove("open");
+      document.getElementById("n-" + active).classList.remove("active");
+    }
+
+    if (isOpen) {
+      panel.classList.remove("open");
+      node.classList.remove("active");
+      active = null;
+      divider.classList.remove("visible");
+    } else {
+      panel.classList.add("open");
+      node.classList.add("active");
+      active = id;
+      divider.classList.add("visible");
+      setTimeout(function() {
+        panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }, 60);
+    }
+  }
+
+  var mainRow   = document.getElementById("row-main");
+  var bottomRow = document.getElementById("row-bottom");
+  var panels    = document.getElementById("panels");
+  var mainCount = 0;
+
+  nodes.forEach(function(n) {
+    var el = document.createElement("div");
+    el.className = "node " + n.cls;
+    el.id = "n-" + n.id;
+    el.innerHTML =
+      '<div class="n-title">' + n.title + '</div>' +
+      '<div class="n-sub">'   + n.sub   + '</div>';
+    el.onclick = function() { toggle(n.id); };
+
+    if (n.row === "main") {
+      if (mainCount > 0) {
+        var arr = document.createElement("div");
+        arr.className = "arrow";
+        arr.innerHTML = "&#8594;";
+        mainRow.appendChild(arr);
+      }
+      mainRow.appendChild(el);
+      mainCount++;
+    } else {
+      bottomRow.appendChild(el);
+    }
+
+    var panel = document.createElement("div");
+    panel.className = "panel";
+    panel.id = "p-" + n.id;
+    panel.innerHTML =
+      '<div class="panel-inner">' +
+        '<div class="panel-dot" style="background:' + n.dot + '"></div>' +
+        '<div class="panel-content">' +
+          '<div class="panel-title" style="color:' + n.dot + '">' + n.title + '</div>' +
+          '<div class="panel-desc">'  + n.desc + '</div>' +
+          '<div class="panel-example" style="border-color:' + n.dot + '">' + n.example + '</div>' +
+          '<div class="panel-close-row">' +
+            '<button class="panel-close" onclick="toggle(\'' + n.id + '\')">Schliessen</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    panels.appendChild(panel);
+  });
+</script>
+
+</body>
+</html>
